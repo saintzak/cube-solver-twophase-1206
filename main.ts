@@ -523,7 +523,12 @@ export function run(inDir, outDir) {
   let pool = TOTAL_NODES;
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
-    const facelets = readFileSync(join(inDir, id, 'cube.txt'), 'utf8').trim();
+    let facelets = '';
+    try {
+      facelets = readFileSync(join(inDir, id, 'cube.txt'), 'utf8').trim();
+    } catch {
+      facelets = ''; // unreadable input: the answer stays empty and the other cubes still run
+    }
     const budget = Math.floor(pool / (ids.length - i));
     nodes = 0;
     const sol = solve(facelets, budget);
@@ -532,7 +537,7 @@ export function run(inDir, outDir) {
     writeFileSync(join(outDir, id, 'solution.txt'), (sol === null ? '' : sol.map((m) => MOVE_NAMES[m]).join(' ')) + '\n');
   }
 }
-const TOTAL_NODES = 620000000;
+const TOTAL_NODES = 520000000;
 export { buildTables, fromFacelets, toFacelets, MOVE, FACES, identity, mul };
 
 if (process.argv[1] && /main\.ts$/.test(process.argv[1].replace(/\\/g, '/'))) {
