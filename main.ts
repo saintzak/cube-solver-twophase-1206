@@ -455,6 +455,7 @@ function isSolution(cube, sol) {
 // d1 + 1, each time asking for a solution one move shorter than the best so far.
 export function solve(facelets, budget) {
   const orig = fromFacelets(facelets);
+  if (toFacelets(orig) !== facelets) return null; // not a cube this solver can read: leave the answer empty
   const views = buildViews(facelets);
   let best = null;
   const accept = (sol, view) => {
