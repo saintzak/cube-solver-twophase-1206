@@ -333,6 +333,10 @@ for (const m of P2_MOVES) IS_G1_MOVE[m] = 1;
 
 function phase2(cp, ep, sp, rem, last, base) {
   nodes++;
+  if (nodes > nodeLimit) {
+    aborted = true;
+    return false;
+  }
   const h1 = prunCS[cp * 24 + sp];
   const h2 = prunES[ep * 24 + sp];
   const h = h1 > h2 ? h1 : h2;
@@ -450,16 +454,29 @@ function isSolution(cube, sol) {
   return c.cp.every((v, i) => v === i) && c.co.every((v) => v === 0) && c.ep.every((v, i) => v === i) && c.eo.every((v) => v === 0);
 }
 
+function parity(p) {
+  let odd = 0;
+  for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) if (p[i] > p[j]) odd ^= 1;
+  return odd;
+}
+function isSolvable(c, facelets) {
+  const perm = (a) => a.every((v) => v >= 0) && new Set(a).size === a.length;
+  if (!perm(c.cp) || !perm(c.ep)) return false;
+  try {
+    if (toFacelets(c) !== facelets) return false;
+  } catch {
+    return false;
+  }
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  return sum(c.co) % 3 === 0 && sum(c.eo) % 2 === 0 && parity(c.cp) === parity(c.ep);
+}
+
 // The search is counted in nodes (never in seconds), so every execution takes the same path and writes the same bytes.
 // First a quick two-phase solution, then 'level-greedy' passes: every view tries phase-1 depth d1 before any view tries
 // d1 + 1, each time asking for a solution one move shorter than the best so far.
 export function solve(facelets, budget) {
   const orig = fromFacelets(facelets);
-  try {
-    if (toFacelets(orig) !== facelets) return null; // not a cube this solver can read: leave the answer empty
-  } catch {
-    return null;
-  }
+  if (!isSolvable(orig, facelets)) return null; // not a reachable cube: leave the answer empty
   const views = buildViews(facelets);
   let best = null;
   const accept = (sol, view) => {
@@ -508,6 +525,7 @@ export function run(inDir, outDir) {
     const id = ids[i];
     const facelets = readFileSync(join(inDir, id, 'cube.txt'), 'utf8').trim();
     const budget = Math.floor(pool / (ids.length - i));
+    nodes = 0;
     const sol = solve(facelets, budget);
     pool -= Math.min(budget, nodes);
     mkdirSync(join(outDir, id), { recursive: true });
